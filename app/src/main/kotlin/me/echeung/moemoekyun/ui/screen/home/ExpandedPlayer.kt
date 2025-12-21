@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.util.UnstableApi
 import me.echeung.moemoekyun.R
 import me.echeung.moemoekyun.client.api.Station
@@ -220,18 +221,21 @@ private fun SongInfoWithVisualizer(
 
 @Composable
 private fun CollapseIcon(onClickCollapse: () -> Unit) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClickCollapse)
             .padding(vertical = 16.dp),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             modifier = Modifier.alpha(0.5f),
             imageVector = Icons.Outlined.ExpandMore,
             contentDescription = null,
         )
+
+        MediaRouteButton()
     }
 }
 
