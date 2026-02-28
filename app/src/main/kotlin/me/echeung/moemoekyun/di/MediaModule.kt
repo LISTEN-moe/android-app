@@ -80,7 +80,7 @@ object MediaModule {
         progressiveMediaSourceFactory: ProgressiveMediaSource.Factory,
         audioAttributes: AudioAttributes,
         renderersFactory: RenderersFactory,
-    ): Player = ExoPlayer.Builder(context, renderersFactory)
+    ): ExoPlayer = ExoPlayer.Builder(context, renderersFactory)
         .setMediaSourceFactory(progressiveMediaSourceFactory)
         .setAudioAttributes(audioAttributes, true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
@@ -102,7 +102,7 @@ object MediaModule {
         @ApplicationContext context: Context,
         exoPlayer: ExoPlayer,
         remotePlayer: RemoteCastPlayer,
-    ): CastPlayer = CastPlayer.Builder(context)
+    ): Player = CastPlayer.Builder(context)
         .setLocalPlayer(exoPlayer)
         .setRemotePlayer(remotePlayer)
         .build()
