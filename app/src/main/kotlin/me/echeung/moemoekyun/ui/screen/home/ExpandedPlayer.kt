@@ -43,7 +43,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.media3.cast.MediaRouteButton
 import androidx.media3.common.util.UnstableApi
 import me.echeung.moemoekyun.R
 import me.echeung.moemoekyun.client.api.Station
@@ -51,6 +50,7 @@ import me.echeung.moemoekyun.domain.radio.RadioState
 import me.echeung.moemoekyun.service.VisualizerState
 import me.echeung.moemoekyun.ui.common.AlbumArt
 import me.echeung.moemoekyun.ui.common.AudioVisualizer
+import me.echeung.moemoekyun.ui.common.CastButton
 import me.echeung.moemoekyun.ui.common.ExpandedSongProgressBar
 import me.echeung.moemoekyun.ui.common.rememberSongProgress
 import me.echeung.moemoekyun.util.ext.copyToClipboard
@@ -235,7 +235,7 @@ private fun CollapseIcon(onClickCollapse: () -> Unit) {
             contentDescription = null,
         )
 
-        MediaRouteButton()
+        CastButton()
     }
 }
 
