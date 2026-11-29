@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Bundle
 import androidx.annotation.OptIn
+import androidx.core.net.toUri
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -17,17 +18,22 @@ import androidx.media3.session.SessionCommand
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.onEach
 import me.echeung.moemoekyun.R
 import me.echeung.moemoekyun.domain.radio.RadioService
+import me.echeung.moemoekyun.domain.radio.RadioState
 import me.echeung.moemoekyun.domain.user.interactor.GetAuthenticatedUser
 import me.echeung.moemoekyun.ui.MainActivity
 import me.echeung.moemoekyun.util.AlbumArtUtil
 import me.echeung.moemoekyun.util.PreferenceUtil
 import me.echeung.moemoekyun.util.ext.collectWithUiContext
-import me.echeung.moemoekyun.util.ext.editCurrentMediaItem
 import me.echeung.moemoekyun.util.ext.launchIO
 import me.echeung.moemoekyun.util.ext.toMediaItem
+import me.echeung.moemoekyun.util.ext.updateCurrentMetadata
+import me.echeung.moemoekyun.util.ext.withUIContext
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.seconds
 
@@ -130,36 +136,34 @@ class PlaybackService : MediaLibraryService() {
                 .build()
 
         scope.launchIO {
-            combine(
+            val stationItems = combine(
                 preferenceUtil.station().asFlow(),
                 preferenceUtil.useFallbackStream().asFlow(),
             ) { station, useFallback -> station.toMediaItem(useFallback) }
-                .collectWithUiContext { mediaItem ->
-                    with(player) {
-                        replaceMediaItem(0, mediaItem)
-                        prepare()
+                .onEach { item ->
+                    withUIContext {
+                        player.replaceMediaItem(0, item)
+                        player.prepare()
                     }
                 }
-        }
 
-        scope.launchIO {
             combine(
-                radioService.state,
+                stationItems,
+                radioService.state.distinctPlaybackMetadata(),
                 albumArtUtil.flow,
                 getAuthenticatedUser.asFlow(),
                 preferenceUtil.shouldPreferRomaji().asFlow(),
-            ) { radioState, _, _, _ -> radioState }
+            ) { _, radioState, _, _, _ -> radioState }
                 .collectWithUiContext { radioState ->
                     val currentSong = radioState.currentSong
 
                     if (currentSong == null) {
-                        session.player.editCurrentMediaItem {
-                            setMediaMetadata(
-                                MediaMetadata.Builder()
-                                    .setTitle(resources.getString(R.string.song_no_name))
-                                    .setArtist(resources.getString(R.string.app_name))
-                                    .build(),
-                            )
+                        session.player.updateCurrentMetadata {
+                            MediaMetadata.Builder()
+                                .setTitle(resources.getString(R.string.song_no_name))
+                                .setArtist(resources.getString(R.string.app_name))
+                                .setArtworkUri(radioState.albumArtUrl?.toUri())
+                                .build()
                         }
                         return@collectWithUiContext
                     }
@@ -175,24 +179,19 @@ class PlaybackService : MediaLibraryService() {
                         session.setMediaButtonPreferences(emptyList())
                     }
 
-                    session.player.editCurrentMediaItem { currentMediaItem ->
-                        val builder = currentMediaItem?.mediaMetadata?.buildUpon() ?: MediaMetadata.Builder()
-                        setMediaMetadata(
-                            builder.run {
-                                setTitle(currentSong.title)
-                                setArtist(currentSong.artists)
-                                setAlbumTitle(currentSong.albums)
-                                setDurationMs(currentSong.durationSeconds.seconds.inWholeMilliseconds.takeIf { it > 0 })
-                                setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
-                                albumArtUtil.getCurrentAlbumArt(500)?.let {
-                                    setArtworkData(
-                                        it,
-                                        MediaMetadata.PICTURE_TYPE_FRONT_COVER,
-                                    )
-                                }
-                                build()
-                            },
-                        )
+                    session.player.updateCurrentMetadata { metadata ->
+                        metadata.buildUpon()
+                            .setTitle(currentSong.title)
+                            .setArtist(currentSong.artists)
+                            .setAlbumTitle(currentSong.albums)
+                            .setDurationMs(currentSong.durationSeconds.seconds.inWholeMilliseconds.takeIf { it > 0 })
+                            .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                            .setArtworkUri(radioState.albumArtUrl?.toUri())
+                            .setArtworkData(
+                                albumArtUtil.getCurrentAlbumArt(500),
+                                MediaMetadata.PICTURE_TYPE_FRONT_COVER,
+                            )
+                            .build()
                     }
                 }
         }
@@ -218,5 +217,8 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession = session
 }
+
+internal fun Flow<RadioState>.distinctPlaybackMetadata(): Flow<RadioState> =
+    distinctUntilChangedBy { Triple(it.station, it.currentSong, it.albumArtUrl) }
 
 private const val NOTIFICATION_CHANNEL_ID = "default"

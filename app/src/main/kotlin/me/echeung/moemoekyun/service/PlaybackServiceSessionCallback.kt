@@ -39,14 +39,15 @@ class PlaybackServiceSessionCallback @AssistedInject constructor(
     private val radioService: RadioService,
 ) : MediaLibraryService.MediaLibrarySession.Callback {
 
-    override fun onConnect(
+    override fun onConnectAsync(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
-    ): MediaSession.ConnectionResult {
+    ): ListenableFuture<MediaSession.ConnectionResult> {
         logcat { "onConnect request from: ${controller.packageName}, uid: ${controller.uid}" }
-        // Strip all seek commands for every controller — this is a live radio stream with no
-        // meaningful seek positions. These restrictions apply to Cast, Auto, notification, and
-        // any other controller.
+        val result = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+        if (!controller.isTrusted) return Futures.immediateFuture(result.build())
+
+        // The local session shows song progress, but the station stream cannot seek.
         val playerCommands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
             .remove(Player.COMMAND_SEEK_TO_NEXT)
             .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
@@ -55,6 +56,7 @@ class PlaybackServiceSessionCallback @AssistedInject constructor(
             .remove(Player.COMMAND_SEEK_BACK)
             .remove(Player.COMMAND_SEEK_FORWARD)
             .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+            .remove(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)
             .build()
         if (
             session.isMediaNotificationController(controller) ||
@@ -65,14 +67,9 @@ class PlaybackServiceSessionCallback @AssistedInject constructor(
                 .add(SessionCommand(ACTION_FAVORITE, Bundle.EMPTY))
                 .add(SessionCommand(ACTION_UNFAVORITE, Bundle.EMPTY))
                 .build()
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailableSessionCommands(sessionCommands)
-                .setAvailablePlayerCommands(playerCommands)
-                .build()
+            result.setAvailableSessionCommands(sessionCommands)
         }
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-            .setAvailablePlayerCommands(playerCommands)
-            .build()
+        return Futures.immediateFuture(result.setAvailablePlayerCommands(playerCommands).build())
     }
 
     // https://stackoverflow.com/a/70103460

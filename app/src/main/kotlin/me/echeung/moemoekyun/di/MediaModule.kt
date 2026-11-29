@@ -41,15 +41,13 @@ object MediaModule {
         .setUsage(C.USAGE_MEDIA)
         .build()
 
-    @OptIn(UnstableApi::class)
     @Provides
-    fun dateSourceFactory(@ApplicationContext context: Context): DefaultDataSource.Factory = DefaultDataSource.Factory(
+    fun dataSourceFactory(@ApplicationContext context: Context): DefaultDataSource.Factory = DefaultDataSource.Factory(
         context,
         DefaultHttpDataSource.Factory()
             .setUserAgent(NetworkUtil.userAgent),
     )
 
-    @OptIn(UnstableApi::class)
     @Provides
     fun progressiveMediaSourceFactory(dataSourceFactory: DefaultDataSource.Factory): ProgressiveMediaSource.Factory =
         ProgressiveMediaSource.Factory(dataSourceFactory, DefaultExtractorsFactory())
