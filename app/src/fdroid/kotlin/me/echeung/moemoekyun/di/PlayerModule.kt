@@ -21,4 +21,3 @@ object PlayerModule {
     @Provides
     fun player(exoPlayer: ExoPlayer): Player = exoPlayer
 }
-

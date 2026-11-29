@@ -45,4 +45,3 @@ object PlayerModule {
         .setRemotePlayer(remotePlayer)
         .build()
 }
-

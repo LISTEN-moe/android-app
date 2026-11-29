@@ -1,58 +1,40 @@
 package me.echeung.moemoekyun.service
 
-import androidx.core.net.toUri
 import androidx.media3.cast.DefaultMediaItemConverter
 import androidx.media3.cast.MediaItemConverter
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER
 import androidx.media3.common.util.UnstableApi
 import com.google.android.gms.cast.MediaQueueItem
-import com.google.android.gms.common.images.WebImage
 import logcat.LogPriority
 import logcat.logcat
-import me.echeung.moemoekyun.domain.radio.RadioService
 import me.echeung.moemoekyun.util.AlbumArtUtil
+import me.echeung.moemoekyun.util.PreferenceUtil
+import me.echeung.moemoekyun.util.ext.toMediaItem
 import javax.inject.Inject
 
 @UnstableApi
 class PlaybackMediaItemConverter @Inject constructor(
-    private val radioService: RadioService,
+    private val preferenceUtil: PreferenceUtil,
     private val albumArtUtil: AlbumArtUtil,
     private val delegate: DefaultMediaItemConverter,
 ) : MediaItemConverter {
 
     override fun toMediaQueueItem(mediaItem: MediaItem): MediaQueueItem {
-        val item = delegate.toMediaQueueItem(mediaItem)
-        radioService.state.value.albumArtUrl?.let {
-            item.media?.metadata?.addImage(WebImage(it.toUri()))
-        }
-        return item
+        // The receiver plays a continuous station. Only the local session needs the song duration.
+        val metadata = mediaItem.mediaMetadata.buildUpon().setDurationMs(null).build()
+        return delegate.toMediaQueueItem(mediaItem.buildUpon().setMediaMetadata(metadata).build())
     }
 
     override fun toMediaItem(mediaQueueItem: MediaQueueItem): MediaItem {
-        // media can be null when switching between stations.
-        // the delegate will throw an exception if media is null and crash the application
+        // An incomplete queue item during a station switch still needs a playable URI for handoff.
         if (mediaQueueItem.media == null) {
             logcat(LogPriority.WARN) { "MediaQueueItem.media is null" }
-            return MediaItem.Builder()
-                .setUri(radioService.state.value.station.streamUrl)
-                .build()
+            return preferenceUtil.station().get().toMediaItem(preferenceUtil.useFallbackStream().get())
         }
         val item = delegate.toMediaItem(mediaQueueItem)
-        return item.buildUpon()
-            .setMediaMetadata(
-                item.mediaMetadata.buildUpon()
-                    .apply {
-                        setArtworkUri(null) // Local player uses artwork data
-                        albumArtUtil.getCurrentAlbumArt(500)?.let {
-                            setArtworkData(
-                                it,
-                                PICTURE_TYPE_FRONT_COVER,
-                            )
-                        }
-                    }
-                    .build(),
-            )
-            .build()
+        val artwork = albumArtUtil.getCurrentAlbumArt(500) ?: return item
+        val metadata = item.mediaMetadata.buildUpon().setArtworkData(artwork, PICTURE_TYPE_FRONT_COVER).build()
+        return item.buildUpon().setMediaMetadata(metadata).build()
     }
 }
