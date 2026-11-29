@@ -22,8 +22,8 @@ android {
         applicationId = appPackageName
         minSdk = libsVersionFor("minSdk").toInt()
         targetSdk = libsVersionFor("targetSdk").toInt()
-        versionCode = 221
-        versionName = "7.0.0-beta.10"
+        versionCode = 222
+        versionName = "7.0.0"
     }
 
     buildFeatures {
