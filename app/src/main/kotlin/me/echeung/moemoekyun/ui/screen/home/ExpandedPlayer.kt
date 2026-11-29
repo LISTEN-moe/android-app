@@ -50,6 +50,7 @@ import me.echeung.moemoekyun.domain.radio.RadioState
 import me.echeung.moemoekyun.service.VisualizerState
 import me.echeung.moemoekyun.ui.common.AlbumArt
 import me.echeung.moemoekyun.ui.common.AudioVisualizer
+import me.echeung.moemoekyun.ui.common.CastButton
 import me.echeung.moemoekyun.ui.common.ExpandedSongProgressBar
 import me.echeung.moemoekyun.ui.common.rememberSongProgress
 import me.echeung.moemoekyun.util.ext.copyToClipboard
@@ -220,18 +221,21 @@ private fun SongInfoWithVisualizer(
 
 @Composable
 private fun CollapseIcon(onClickCollapse: () -> Unit) {
-    Box(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClickCollapse)
             .padding(vertical = 16.dp),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
             modifier = Modifier.alpha(0.5f),
             imageVector = Icons.Outlined.ExpandMore,
             contentDescription = null,
         )
+
+        CastButton()
     }
 }
 

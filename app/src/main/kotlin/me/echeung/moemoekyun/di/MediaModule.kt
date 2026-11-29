@@ -5,7 +5,6 @@ import android.media.AudioManager
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
-import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -26,6 +25,9 @@ import me.echeung.moemoekyun.service.VisualizerAudioProcessor
 import me.echeung.moemoekyun.util.ext.audioManager
 import me.echeung.moemoekyun.util.system.NetworkUtil
 
+/**
+ * Common media module providing dependencies shared by all variants.
+ */
 @Module
 @OptIn(UnstableApi::class)
 @InstallIn(ServiceComponent::class)
@@ -76,7 +78,7 @@ object MediaModule {
         progressiveMediaSourceFactory: ProgressiveMediaSource.Factory,
         audioAttributes: AudioAttributes,
         renderersFactory: RenderersFactory,
-    ): Player = ExoPlayer.Builder(context, renderersFactory)
+    ): ExoPlayer = ExoPlayer.Builder(context, renderersFactory)
         .setMediaSourceFactory(progressiveMediaSourceFactory)
         .setAudioAttributes(audioAttributes, true)
         .setWakeMode(C.WAKE_MODE_NETWORK)
