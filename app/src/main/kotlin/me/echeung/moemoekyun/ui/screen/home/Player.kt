@@ -119,16 +119,18 @@ fun PlayerScaffold(
                         onClickCollapse = { scope.launch { sheetState.partialExpand() } },
                         modifier = Modifier.alpha(expandProgress.value),
                     )
-                    CollapsedPlayerContent(
-                        radioState = radioState,
-                        playPauseButtonState = playPauseButtonState,
-                        toggleFavorite = toggleFavorite,
-                        bottomInset = bottomInset,
-                        onClick = { scope.launch { sheetState.expand() } },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .alpha(1f - expandProgress.value),
-                    )
+                    if (expandProgress.value < 1f) {
+                        CollapsedPlayerContent(
+                            radioState = radioState,
+                            playPauseButtonState = playPauseButtonState,
+                            toggleFavorite = toggleFavorite,
+                            bottomInset = bottomInset,
+                            onClick = { scope.launch { sheetState.expand() } },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .alpha(1f - expandProgress.value),
+                        )
+                    }
                 }
             },
             sheetContainerColor = Color.Transparent,
