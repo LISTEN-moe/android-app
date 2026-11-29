@@ -11,5 +11,6 @@ plugins {
 }
 
 tasks.register<Delete>("clean") {
+    description = "Clean build artifacts"
     delete(rootProject.layout.buildDirectory)
 }

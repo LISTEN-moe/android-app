@@ -14,13 +14,14 @@ plugins {
 val appPackageName = "me.echeung.moemoekyun"
 
 android {
-    compileSdk = 37
+    compileSdk = libsVersionFor("compileSdk").toInt()
+    compileSdkMinor = libsVersionFor("compileSdkMinor").toInt()
     namespace = appPackageName
 
     defaultConfig {
         applicationId = appPackageName
-        minSdk = 26
-        targetSdk = 37
+        minSdk = libsVersionFor("minSdk").toInt()
+        targetSdk = libsVersionFor("targetSdk").toInt()
         versionCode = 221
         versionName = "7.0.0-beta.10"
     }
@@ -185,3 +186,9 @@ dependencies {
     // For detecting memory leaks; see https://square.github.io/leakcanary/
     // "debugImplementation"("com.squareup.leakcanary:leakcanary-android:2.2")
 }
+
+private fun Project.libs(): VersionCatalog = extensions
+    .getByType<VersionCatalogsExtension>()
+    .named("libs")
+
+private fun Project.libsVersionFor(alias: String): String = libs().findVersion(alias).get().requiredVersion
